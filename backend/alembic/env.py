@@ -1,11 +1,10 @@
 from logging.config import fileConfig
 
 from sqlalchemy import create_engine, pool
-from sqlalchemy.engine import make_url
 
 from alembic import context
-from app.config import settings
 from app.database.models import Base
+from app.database.session import database_url
 
 config = context.config
 if config.config_file_name is not None:
@@ -14,10 +13,8 @@ if config.config_file_name is not None:
 # Autogenerate compares these models against the real database.
 target_metadata = Base.metadata
 
-# DATABASE_URL is a plain postgresql:// URL; point SQLAlchemy at the installed psycopg (v3) driver.
-DATABASE_URL = make_url(settings.database_url.get_secret_value()).set(
-    drivername="postgresql+psycopg"
-)
+# Same URL the app uses. Alembic runs migrations with a plain (sync) engine; psycopg supports both.
+DATABASE_URL = database_url()
 
 
 def include_object(obj, name, type_, reflected, compare_to) -> bool:

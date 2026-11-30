@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# Claude Code's personal settings (local permissions and paths). The shared .claude/settings.json can be committed.
+.claude/settings.local.json
 
 # Python
 __pycache__/

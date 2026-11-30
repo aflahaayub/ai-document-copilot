@@ -40,7 +40,7 @@ Done when: `uv run uvicorn app.main:app --reload` starts and `curl localhost:800
 
 Done when: the tables are visible in the Supabase dashboard and `alembic downgrade base` followed by `alembic upgrade head` works cleanly.
 
-# Milestone 2: sign in and call the backend
+# Milestone 2: sign in and call the backend ✅ done 2026-11-30
 
 The goal: **an analyst signs in in the browser, and the backend knows who they are.** This is architecture steps 1 (frontend half), 4 and 5. Still no chat.
 
@@ -55,7 +55,7 @@ Why next: every chat request must carry a verified user (chats are saved per use
 
 Done when: `pnpm dev` shows the page, and `pnpm tsc --noEmit` and `pnpm lint` pass.
 
-## 5. Sign-in in the frontend (≈half a day)
+## 5. Sign-in in the frontend (≈half a day) ✅ done 2026-11-30
 
 - [x] `src/lib/supabase.ts`: the browser Supabase client (anon key only).
 - [x] `/login` page: email + password form using Supabase Auth.
@@ -66,22 +66,72 @@ Done when: a user created in the dashboard can sign in, refresh the page and sta
 
 **Decided 2026-11-30: who can sign up.** Public sign-up is off; an admin creates each analyst's account in the Supabase dashboard. This replaces the old open question about limiting sign-up to Driftwood emails: nobody can sign up on their own, so no email check is needed.
 
-## 6. Backend knows the user (≈half a day)
+## 6. Backend knows the user (≈half a day) ✅ done 2026-11-30
 
-- [ ] `app/auth/dependencies.py`: `get_current_user` reads `Authorization: Bearer <token>` and verifies it with Supabase Auth. Missing or invalid token → `401`.
-- [ ] On the first verified request, create the user's `user_profiles` row if it doesn't exist yet.
-- [ ] `GET /me`: protected route returning the user's id and email.
-- [ ] **Parked decision: the Supabase client file.** [architecture.md](architecture.md#backend-llm-layer) lists `app/database/supabase.py` for "user-scoped and admin Supabase clients". Decided so far: **database reads/writes use SQLAlchemy**, not the Supabase client. Hybrid search needs custom SQL, the models already exist, and RLS blocks the Supabase API anyway. Still open: verifying the token needs a call to Supabase Auth, either via the Supabase Python client or one plain `httpx` call. Pick one, put it in `app/auth/` (not `app/database/`), and update architecture.md to match.
+- [x] `app/auth/dependencies.py`: `get_current_user` reads `Authorization: Bearer <token>` and verifies it with Supabase Auth. Missing or invalid token → `401`; Supabase unreachable → `503`.
+- [x] On the first verified request, create the user's `user_profiles` row if it doesn't exist yet: `ensure_user_profile` inside `get_current_user`, using async SQLAlchemy (`app/database/session.py`). Plan: [step-6b-user-profiles-row.md](plans/step-6b-user-profiles-row.md).
+- [x] `GET /me`: protected route returning the user's id and email.
+- [x] Test `/me` with a real token (see [the plan](plans/step-6-get-current-user.md#part-c-get-me-how-we-test-part-a)): `200` with your id + email, and exactly one `user_profiles` row in Table Editor.
+- **Decided 2026-11-30: the Supabase client.** Token checks use the **Supabase Python client** (`supabase.auth.get_user(token)`), matching the course we follow. The client lives in `app/database/supabase.py` as [architecture.md](architecture.md) lists. It's created once at startup (FastAPI lifespan) and given to code through the `get_supabase` dependency. **Database reads/writes still use SQLAlchemy:** hybrid search needs custom SQL, the models already exist, and RLS blocks the Supabase API anyway.
 
 Done when: `curl localhost:8000/me` without a token returns `401`.
 
-## 7. Frontend calls the backend (≈half a day)
+## 7. Frontend calls the backend (≈half a day) ✅ done 2026-11-30
 
-- [ ] `src/lib/http.ts` + `src/lib/api.ts`: `fetch` wrapper that adds the base URL and the bearer token automatically (see [frontend/AGENTS.md](../frontend/AGENTS.md)).
-- [ ] The `/` page calls `GET /me` and shows the email it returns.
+- [x] `src/lib/http.ts` + `src/lib/api.ts`: `fetch` wrapper that adds the base URL and the bearer token automatically (see [frontend/AGENTS.md](../frontend/AGENTS.md)). Split as in [architecture.md](architecture.md#frontend-chat-layer): `http.ts` = base URL, token, 15 s timeout, `ApiError`; `api.ts` = one function per route (`api.getMe()`).
+- [x] The `/` page calls `GET /me` and shows the email it returns.
+- [x] Check the "done when" below in the browser (backend running with `--reload`).
 
 Done when: signed in, the page shows your email **as returned by the backend**, and a `user_profiles` row exists in Supabase.
 
+# Milestone 3: chat end to end, with a stub assistant
+
+The goal: **an analyst types a question, watches an answer stream in word by word, and finds the conversation again after a refresh.** This is architecture steps 6 and 7. The "assistant" is a **stub**: it sends back a fixed answer. No OpenAI, no documents yet.
+
+Why next: streaming, saving chats per user, and the chat UI are the plumbing every real answer will flow through. Building them with a stub means we can test them without paying for OpenAI calls and without answers that change every time. Later milestones swap the stub for the real agent behind the same endpoint, so nothing here gets thrown away.
+
+Steps 9 and 10 bring in new ideas (streaming responses, the AI SDK), so each gets a plan in [docs/plans/](plans/) to read before any code, like step 6 did.
+
+## 8. Chat threads API (backend, ≈half a day)
+
+- [ ] `app/database/chats.py`: create a thread, list the user's threads (newest first), list a thread's messages (in order).
+- [ ] `app/api/chat.py`: a FastAPI router with `POST /threads`, `GET /threads`, `GET /threads/{thread_id}/messages`. All use `get_current_user`.
+- [ ] A user can only see their own threads. Someone else's thread → `404` (not `403`, so we don't confirm the thread exists).
+- [ ] `api.ts`: `createThread()`, `listThreads()`, `listMessages(threadId)`.
+
+Done when: with your token in `/docs`, you can create a thread and see it listed. With a second test user (create one in the dashboard), your thread's messages return `404`.
+
+Open question (decide in this step): what's a new thread's title? For example, the first question cut to a fixed length, or "New chat" until the first question arrives.
+
+## 9. Stub streaming endpoint (backend, ≈1 day, plan first)
+
+- [ ] Plan: `docs/plans/step-9-stub-streaming.md`. It covers how streaming works over HTTP and the exact format the AI SDK expects (the [Streaming Contract](architecture.md#streaming-contract) says to check it against the installed version).
+- [ ] `POST /chat/stream`, body `{ threadId, messages }`: checks the user owns the thread, then streams a fixed answer word by word in the AI SDK's format.
+- [ ] After the stream finishes, save the user's question and the assistant's answer to `chat_messages`. Save nothing if the stream fails, as the Streaming Contract says.
+
+Done when: `curl -N` (no buffering) shows the answer arriving in pieces, and two new rows (`user`, `assistant`) appear in `chat_messages` in the right order.
+
+Open questions (decide in the plan):
+- Write the stream format by hand, or use PydanticAI's built-in adapter for the AI SDK, if the installed version has one?
+- Store each message as plain text (`content`, what the table has now) or as the AI SDK's message JSON? The second needs a migration.
+
+## 10. Chat page (frontend, ≈1 day, plan first)
+
+- [ ] Plan: `docs/plans/step-10-chat-page.md`, covering what the AI SDK's `useChat` does and how it reaches FastAPI with your token.
+- [ ] Install the AI SDK packages (`ai`, `@ai-sdk/react`) with pnpm. The 7-day minimum release age applies.
+- [ ] `/chat/:threadId` page: the messages, an input box, and a send button. Uses `useChat` pointed at `POST /chat/stream`, with the bearer token added on every request.
+- [ ] shadcn components for the input and the message list. No hand-rolled versions.
+
+Done when: in an existing thread, you type a question and watch the stub answer appear word by word.
+
+## 11. Thread list and history (frontend, ≈half a day)
+
+- [ ] `/` becomes the thread list: your threads, newest first, plus a "New chat" button that creates a thread and opens it.
+- [ ] Opening `/chat/:threadId` loads the saved messages first (`listMessages`), then lets `useChat` continue from them.
+- [ ] Opening a thread that isn't yours, or doesn't exist, shows a "not found" message, not a crash.
+
+Done when: start a new chat, ask 2 questions, refresh, and both questions and answers are still there. The thread shows in the list on `/`.
+
 ## Later (not now)
 
-Stub streaming chat → chat UI → ingestion → retrieval → grounding → final UI (architecture steps 6–13).
+Ingestion → semantic search → full-text search + RRF → PydanticAI agent → citations and grounding → final UI (architecture steps 8–13). Deploying to Railway isn't in that list yet; schedule it when there's something worth showing.

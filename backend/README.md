@@ -17,6 +17,8 @@ The app won't start if a variable in `.env` is missing.
 uv run uvicorn app.main:app --reload
 ```
 
+On Windows, keep `--reload`: without it, uvicorn uses an event loop that psycopg can't run async on, and every request that touches the database fails.
+
 - Health check: http://localhost:8000/health
 - Interactive API docs: http://localhost:8000/docs
 

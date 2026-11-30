@@ -1,10 +1,28 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from typing import Annotated
+
 import uvicorn
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.auth.dependencies import CurrentUser, get_current_user
 from app.config import settings
+from app.database.session import create_db_engine
+from app.database.supabase import create_supabase_client
 
-app = FastAPI(title="Document Copilot API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    # Code before `yield` runs once at startup, before the first request is served.
+    app.state.supabase = await create_supabase_client()
+    app.state.db_engine = create_db_engine()
+    yield
+    # Code after `yield` runs once at shutdown: close the pooled database connections.
+    await app.state.db_engine.dispose()
+
+
+app = FastAPI(title="Document Copilot API", lifespan=lifespan)
 
 # The browser blocks the frontend (another origin) from calling this API unless we allow it here.
 app.add_middleware(
@@ -18,6 +36,12 @@ app.add_middleware(
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/me")
+async def me(user: Annotated[CurrentUser, Depends(get_current_user)]) -> CurrentUser:
+    """The signed-in user. Without a valid token, get_current_user stops the request with 401."""
+    return user
 
 
 if __name__ == "__main__":

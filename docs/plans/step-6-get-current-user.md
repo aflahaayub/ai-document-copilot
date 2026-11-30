@@ -1,6 +1,6 @@
 # Plan: step 6, the backend knows the user
 
-Status: **draft, waiting for your OK on the 3 decisions at the bottom.** No code written yet.
+Status: **Part A and Part C built 2026-11-30 with option B (the Supabase Python client), not the recommended option A.** Steps 4–5 below describe the request the client sends for us. Decision 2 is dropped (the `supabase` package is now used). Part B (profile row, decision 3) is still to do.
 
 ## The problem
 
