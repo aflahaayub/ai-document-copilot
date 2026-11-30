@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 
 import { RequireAuth } from '@/components/RequireAuth'
+import { ChatPage } from '@/pages/ChatPage'
 import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
 
@@ -13,6 +14,14 @@ export default function App() {
           element={
             <RequireAuth>
               <HomePage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/chat/:threadId"
+          element={
+            <RequireAuth>
+              <ChatPage />
             </RequireAuth>
           }
         />

@@ -30,6 +30,7 @@ pnpm-debug.log*
 # Data / artifacts (downloaded corpus files are large, never check in)
 /data/downloads/*
 !/data/downloads/.gitkeep
+/data/preview/
 *.parquet
 
 # IDE / OS
@@ -41,3 +42,9 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Personal learning material: kept on disk, not in the repo
+notes/
+docs/
+backend/ingest/README.md
+backend/app/retrieval/README.md

@@ -20,7 +20,12 @@ export class ApiError extends Error {
   }
 }
 
-async function accessToken(): Promise<string | null> {
+/** Any caught error as a sentence for the page. */
+export function errorMessageOf(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Something went wrong'
+}
+
+export async function accessToken(): Promise<string | null> {
   // getSession renews the token first if it has expired or is about to.
   const { data } = await supabase.auth.getSession()
   return data.session?.access_token ?? null
@@ -57,17 +62,21 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 async function errorMessage(response: Response): Promise<string> {
   try {
-    // FastAPI errors look like {"detail": "Invalid or expired token"}.
-    const data: unknown = await response.json()
-    if (typeof data === 'object' && data !== null && 'detail' in data && typeof data.detail === 'string') {
-      return data.detail
-    }
+    const detail = fastApiDetail(await response.json())
+    if (detail) return detail
   } catch {
     // The body wasn't JSON; fall through to the generic message.
   }
   return `Request failed with status ${response.status}`
 }
 
-export const http = {
-  get: <T>(path: string) => request<T>('GET', path),
+/** FastAPI errors look like {"detail": "Invalid or expired token"}. Returns that text, if present. */
+export function fastApiDetail(data: unknown): string | null {
+  if (typeof data === 'object' && data !== null && 'detail' in data && typeof data.detail === 'string') {
+    return data.detail
+  }
+  return null
 }
+
+export const http = {
+  get: <T>(path: string) => request<T>('GET', path),}

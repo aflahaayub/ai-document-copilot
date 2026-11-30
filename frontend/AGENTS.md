@@ -6,7 +6,7 @@ This is the React SPA for Document Copilot. Read [../AGENTS.md](../AGENTS.md) fi
 
 - **Plain React SPA** (Vite + TypeScript, strict). **Not Next.js** — do not suggest Next, SSR, server components, or file-based routing.
 - **Tailwind CSS** for styling. No CSS modules, styled-components, Emotion, or `.module.css` files for component styles. Global theme tokens live in `src/index.css`.
-- **shadcn/ui** for UI primitives. Add components with `pnpm dlx shadcn@latest add <name>` — don't hand-roll what shadcn already ships.
+- **shadcn/ui** for UI primitives. Add components with `pnpm exec shadcn add <name>` (the project's vetted shadcn version; `pnpm dlx shadcn@latest` would skip the 7-day release-age check) — don't hand-roll what shadcn already ships.
 - **React Router** for routing.
 - **`@supabase/supabase-js`** for auth (email only — no Google sign-in, no SSO providers).
 
@@ -14,7 +14,7 @@ This is the React SPA for Document Copilot. Read [../AGENTS.md](../AGENTS.md) fi
 
 **`pnpm` only.** Do not use `npm install` or `yarn add`. The lockfile is `pnpm-lock.yaml`. If you see `package-lock.json` or `yarn.lock` appear, that's a bug — delete it.
 
-**Minimum release age: 7 days.** Configured via `.npmrc` (`minimum-release-age=10080` minutes). pnpm will refuse to install any package version published less than 7 days ago. This defends against typosquat / compromised-release attacks where a malicious version of a popular package goes live and gets pulled within hours.
+**Minimum release age: 7 days.** Configured in `pnpm-workspace.yaml` (`minimumReleaseAge: 10080` minutes). Not `.npmrc`: pnpm 12 ignores project settings there, so the old `.npmrc` line was silently never applied (found and fixed 2026-11-30). Check with `pnpm config get minimumReleaseAge`. pnpm will refuse to install any package version published less than 7 days ago. This defends against typosquat / compromised-release attacks where a malicious version of a popular package goes live and gets pulled within hours.
 
 If a fresh package is genuinely required (e.g. urgent security fix in a dep we already use), override per-install and justify in the commit message — don't lower the global threshold.
 
@@ -28,7 +28,7 @@ See universal policy in [../AGENTS.md](../AGENTS.md). Frontend-specific:
 - **State:** `useState` / `useReducer` / `useContext` first. Only reach for external state libraries when the pain is real.
 - **Forms:** native `<form>` + `FormData` first.
 - **Validation:** only add a schema library when we actually need runtime validation at boundaries.
-- **UI components:** shadcn primitives via `pnpm dlx shadcn@latest add <name>`. Don't hand-roll what shadcn already ships.
+- **UI components:** shadcn primitives via `pnpm exec shadcn add <name>`. Don't hand-roll what shadcn already ships.
 
 Before adding a package, check:
 

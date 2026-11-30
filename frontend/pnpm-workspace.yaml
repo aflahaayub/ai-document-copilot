@@ -1,0 +1,6 @@
+# pnpm settings for this project. (pnpm 12 reads project settings from this file, not from .npmrc.)
+
+# Block package versions published less than 7 days ago (10080 minutes). Defends against the
+# window where a newly published version of a popular package turns out to be malicious or yanked.
+# If a fresh version is genuinely required, justify it in the commit message.
+minimumReleaseAge: 10080
