@@ -48,6 +48,15 @@ uv run --group ingest python -m ingest.run --preview    # also write each filing
 
 A real run (without `--dry-run`) embeds every chunk with OpenAI and replaces each filing's `source_documents` row and its `document_chunks` in one transaction. A full run costs ≈ $0.04, and `--only AAPL` ≈ $0.005. It stops at the first error. Filings finished before the error stay saved, so just run it again.
 
+## Search
+
+How a question becomes cited passages (and what's built vs. planned): [app/retrieval/README.md](app/retrieval/README.md).
+
+```bash
+uv run python -m evals.search "How did AWS sales change?" --ticker AMZN --year 2023   # try one question (1 OpenAI embedding)
+uv run --group ingest python -m evals.check_questions                                 # re-check the test questions' answers against the filings
+```
+
 ## Dependencies
 
 ```bash
@@ -61,7 +70,8 @@ uv add --group ingest <package>   # ingestion-only dep (never installed on the d
 ```bash
 uv run ruff check .
 uv run ruff format .
-uv run --group ingest pytest      # the ingestion tests need the ingest group
+uv run --group ingest pytest      # all tests (the ingestion tests need the ingest group)
+uv run --group ingest pytest -m "not integration"   # only the fast ones: no database, no network
 ```
 
 ## Layout

@@ -43,3 +43,6 @@ ingest = [
 # Lets tests import the `ingest` scripts folder (it isn't part of the installed `app` package).
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = [
+    "integration: needs the real database (and maybe OpenAI); skip with -m 'not integration'",
+]

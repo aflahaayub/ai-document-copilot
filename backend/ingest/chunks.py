@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import groupby
 
+from app.companies import COMPANY_NAMES
 from ingest.document import Document
 from ingest.manifest import Filing
 
@@ -18,18 +19,8 @@ OVERLAP_TOKENS = 100
 # titles take up to 3 lines ("NVIDIA CORPORATION AND SUBSIDIARIES" / "CONSOLIDATED BALANCE
 # SHEETS" / "(In millions)").
 _MAX_MOVED_HEADINGS = 3
-_MAX_HEADING_WORDS = (
-    20  # chosen: fits units lines like "(In millions, except number of shares, …)"
-)
-
-# manifest.json only has tickers; the header names the company for the embedding and search.
-COMPANY_NAMES = {
-    "AAPL": "Apple Inc.",
-    "AMZN": "Amazon.com, Inc.",
-    "GOOGL": "Alphabet Inc.",
-    "MSFT": "Microsoft Corporation",
-    "NVDA": "NVIDIA Corporation",
-}
+# Chosen: fits units lines like "(In millions, except number of shares, …)".
+_MAX_HEADING_WORDS = 20
 
 # A sentence ends at ".", "!" or "?" (maybe followed by a closing quote or bracket), then
 # whitespace, then a capital, digit, opening quote or bracket. It misfires after abbreviations
