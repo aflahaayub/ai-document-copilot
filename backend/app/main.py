@@ -1,12 +1,12 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Annotated
 
 import uvicorn
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.auth.dependencies import CurrentUser, get_current_user
+from app.api import chat
+from app.auth.dependencies import CurrentUser, CurrentUserDep
 from app.config import settings
 from app.database.session import create_db_engine
 from app.database.supabase import create_supabase_client
@@ -32,6 +32,9 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+app.include_router(chat.router)
+app.include_router(chat.chat_router)
+
 
 @app.get("/health")
 async def health() -> dict[str, str]:
@@ -39,7 +42,7 @@ async def health() -> dict[str, str]:
 
 
 @app.get("/me")
-async def me(user: Annotated[CurrentUser, Depends(get_current_user)]) -> CurrentUser:
+async def me(user: CurrentUserDep) -> CurrentUser:
     """The signed-in user. Without a valid token, get_current_user stops the request with 401."""
     return user
 

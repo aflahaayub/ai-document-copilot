@@ -34,3 +34,12 @@ dev = [
     "pytest==9.2.0",
     "ruff==0.17.6",
 ]
+ingest = [
+    "markdownify==1.2.4",
+    "tiktoken==0.14.0",
+]
+
+[tool.pytest.ini_options]
+# Lets tests import the `ingest` scripts folder (it isn't part of the installed `app` package).
+pythonpath = ["."]
+testpaths = ["tests"]

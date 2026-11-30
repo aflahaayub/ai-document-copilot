@@ -4,10 +4,9 @@ from uuid import UUID
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 from supabase import AsyncClient, AuthApiError, AuthRetryableError
 
-from app.database.session import get_db_session
+from app.database.session import DbSession
 from app.database.supabase import get_supabase
 from app.database.user_profiles import ensure_user_profile
 
@@ -25,7 +24,7 @@ class CurrentUser(BaseModel):
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)],
     supabase: Annotated[AsyncClient, Depends(get_supabase)],
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    session: DbSession,
 ) -> CurrentUser:
     """Verify the request's Supabase access token and return who it belongs to.
 
@@ -54,6 +53,10 @@ async def get_current_user(
     await ensure_user_profile(session, user.id, user.email)
     await session.commit()
     return user
+
+
+# Shorthand for route parameters: `user: CurrentUserDep`.
+CurrentUserDep = Annotated[CurrentUser, Depends(get_current_user)]
 
 
 def _auth_unavailable() -> HTTPException:

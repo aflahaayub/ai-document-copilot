@@ -35,11 +35,25 @@ Always read a generated migration before applying it. Autogenerate misses import
 
 `DATABASE_URL` must be the direct or **session** pooler connection (port 5432), never the transaction pooler (6543).
 
+## Ingestion (filings → database)
+
+Reads `../data/downloads/manifest.json` and the downloaded filings. Safe to re-run: each filing is matched by its accession number and updated, never duplicated.
+
+```bash
+uv run --group ingest python -m ingest.run              # all 25 filings
+uv run --group ingest python -m ingest.run --only AAPL  # one company
+uv run --group ingest python -m ingest.run --dry-run    # convert + chunk, write nothing
+uv run --group ingest python -m ingest.run --preview    # also write each filing's chunks to ../data/preview/ (gitignored)
+```
+
+A real run (without `--dry-run`) embeds every chunk with OpenAI and replaces each filing's `source_documents` row and its `document_chunks` in one transaction. A full run costs ≈ $0.04, and `--only AAPL` ≈ $0.005. It stops at the first error. Filings finished before the error stay saved, so just run it again.
+
 ## Dependencies
 
 ```bash
-uv add <package>         # runtime dep (justify it in the commit, see ../AGENTS.md)
-uv add --dev <package>   # dev-only dep
+uv add <package>                  # runtime dep (justify it in the commit, see ../AGENTS.md)
+uv add --dev <package>            # dev-only dep
+uv add --group ingest <package>   # ingestion-only dep (never installed on the deployed backend)
 ```
 
 ## Check
@@ -47,7 +61,7 @@ uv add --dev <package>   # dev-only dep
 ```bash
 uv run ruff check .
 uv run ruff format .
-uv run pytest
+uv run --group ingest pytest      # the ingestion tests need the ingest group
 ```
 
 ## Layout
@@ -56,5 +70,6 @@ uv run pytest
 - `app/config.py`: all settings, loaded from `.env`
 - `app/database/models/`: one file per table (source of truth for the schema). A new model must be imported in `models/__init__.py`, or Alembic won't see it.
 - `alembic/versions/`: reviewed migration files
+- `ingest/`: one-off ingestion scripts (not part of the deployed app); tests in `tests/ingest/`. How it works: [ingest/README.md](ingest/README.md)
 
 More: [conventions](AGENTS.md) · [full setup guide](../docs/guides/backend-setup.md)

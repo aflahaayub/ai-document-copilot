@@ -1,6 +1,7 @@
 from collections.abc import AsyncGenerator
+from typing import Annotated
 
-from fastapi import Request
+from fastapi import Depends, Request
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
@@ -34,3 +35,8 @@ async def get_db_session(request: Request) -> AsyncGenerator[AsyncSession, None]
         request.app.state.db_engine, expire_on_commit=False
     ) as session:
         yield session
+
+
+# Shorthand for route parameters: `session: DbSession`.
+# Within one request, FastAPI reuses the same session for every dependency that asks for it.
+DbSession = Annotated[AsyncSession, Depends(get_db_session)]
