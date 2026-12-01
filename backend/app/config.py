@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr
     openai_embedding_model: str
     openai_embedding_dimensions: int
+    # The model that writes answers, e.g. "gpt-6-luna" (docs/plans/step-23-assistant.md).
+    openai_chat_model: str
 
     # Server: comma-separated list, e.g. "http://localhost:5173,https://app.example.com"
     allowed_origins: str

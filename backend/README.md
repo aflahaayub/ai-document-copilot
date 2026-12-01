@@ -55,6 +55,7 @@ How a question becomes cited passages (and what's built vs. planned): [app/retri
 ```bash
 uv run python -m evals.search "How did AWS sales change?" --ticker AMZN --year 2023   # try one question (1 OpenAI embedding)
 uv run --group ingest python -m evals.check_questions                                 # re-check the test questions' answers against the filings
+uv run python -m evals.ask "How did AWS sales change in 2023?"                        # ask the assistant one question (≈ $0.001, gpt-6-luna)
 ```
 
 ## Dependencies

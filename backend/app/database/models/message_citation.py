@@ -20,3 +20,6 @@ class MessageCitation(Base):
     )
     # No cascade: deleting a cited chunk must fail loudly rather than silently strip old answers of their sources.
     chunk_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("document_chunks.id"))
+    # The marker in the answer's text ("S3" for "[S3]"), so a saved answer's markers can be
+    # matched to their chunks, e.g. to show sources after a refresh (Milestone 7).
+    label: Mapped[str]

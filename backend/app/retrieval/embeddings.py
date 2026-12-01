@@ -1,6 +1,8 @@
 """Turn a question into the same kind of numbers the chunks have (step 16), for vector search."""
 
-from fastapi import Request
+from typing import Annotated
+
+from fastapi import Depends, Request
 from openai import AsyncOpenAI
 
 from app.config import settings
@@ -15,6 +17,10 @@ def create_openai_client() -> AsyncOpenAI:
 def get_openai(request: Request) -> AsyncOpenAI:
     """Dependency: the shared client that main.py's lifespan stored on app.state."""
     return request.app.state.openai
+
+
+# Shorthand for route parameters: `openai: OpenAIDep`.
+OpenAIDep = Annotated[AsyncOpenAI, Depends(get_openai)]
 
 
 async def embed_question(client: AsyncOpenAI, question: str) -> list[float]:

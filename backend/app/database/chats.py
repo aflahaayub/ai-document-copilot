@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.models import ChatMessage, ChatThread
+from app.database.models import ChatMessage, ChatThread, MessageCitation
 
 # Chosen: about one line in a sidebar.
 TITLE_MAX_CHARS = 80
@@ -55,6 +55,23 @@ async def list_messages(
     return (await session.scalars(statement)).all()
 
 
+async def recent_messages(
+    session: AsyncSession, thread_id: UUID, turns: int
+) -> list[ChatMessage]:
+    """The thread's last `turns` question/answer pairs, oldest first.
+
+    Messages are always saved in pairs (save_turn), so the last 2 × turns rows are whole
+    pairs. Check ownership before calling.
+    """
+    statement = (
+        select(ChatMessage)
+        .where(ChatMessage.thread_id == thread_id)
+        .order_by(ChatMessage.created_at.desc())
+        .limit(2 * turns)
+    )
+    return list(reversed((await session.scalars(statement)).all()))
+
+
 async def save_turn(
     session: AsyncSession,
     user_id: UUID,
@@ -62,10 +79,11 @@ async def save_turn(
     question: str,
     answer: str,
     answer_id: UUID,
+    citations: Sequence[tuple[str, UUID]] = (),
 ) -> None:
-    """Save one question + answer. On a thread's first question, this creates the thread.
+    """Save one question + answer, and the chunks the answer cites as (label, chunk id).
 
-    The caller commits.
+    On a thread's first question, this creates the thread. The caller commits.
     """
     # Create the thread if it doesn't exist yet, titled with this first question.
     # ON CONFLICT DO NOTHING: an existing thread keeps its title.
@@ -89,6 +107,11 @@ async def save_turn(
     await session.flush()
     session.add(
         ChatMessage(id=answer_id, thread_id=thread_id, role="assistant", content=answer)
+    )
+    await session.flush()  # the answer row must exist before citations point to it
+    session.add_all(
+        MessageCitation(message_id=answer_id, chunk_id=chunk_id, label=label)
+        for label, chunk_id in citations
     )
     thread.updated_at = datetime.now(UTC)
     await session.flush()
